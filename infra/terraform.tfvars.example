@@ -1,0 +1,13 @@
+# Copia este fichero a terraform.tfvars y pon tu project_id real.
+# terraform.tfvars NO se versiona (esta en .gitignore).
+
+project_id = "tu-proyecto-de-gcp"
+
+# Opcional. Por defecto "EU".
+# location = "EU"
+
+# Opcional. Por defecto "listenbrainz".
+# dataset_id = "listenbrainz"
+
+# Opcional. Por defecto "<project_id>-listenbrainz-raw".
+# bucket_name = "mi-bucket-unico"
