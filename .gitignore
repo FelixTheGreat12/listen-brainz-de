@@ -7,4 +7,10 @@ __pycache__/
 .terraform/
 *.tfstate*
 *.tfstate.backup
+terraform.tfvars
 keys/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
