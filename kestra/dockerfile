@@ -1,0 +1,30 @@
+# Imagen de Kestra con Python + dbt dentro.
+# Las tareas corren como procesos en este contenedor (Process runner):
+# no hace falta montar el socket de Docker ni usar contenedores por tarea.
+FROM kestra/kestra:latest
+
+USER root
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      python3 python3-venv python3-pip ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+# venv aislado: no toca el Python del sistema ni necesita --break-system-packages
+RUN python3 -m venv /opt/venv
+
+COPY requirements.txt /tmp/requirements.txt
+RUN /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
+ && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt \
+ && rm -f /tmp/requirements.txt
+
+ENV PATH="/opt/venv/bin:${PATH}" \
+    PYTHONUNBUFFERED=1 \
+    DBT_RUN_CACHE_DISABLED=true
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/*
+
+    
+

@@ -1,0 +1,71 @@
+id: listenbrainz_pipeline
+namespace: listenbrainz
+
+description: |
+  Pipeline batch de ListenBrainz sobre los dumps publicos incrementales.
+  Descarga con verificacion sha256 -> lago en GCS -> Parquet -> BigQuery (MERGE) -> dbt.
+
+labels:
+  project: listenbrainz-de
+  capa: orquestacion
+
+inputs:
+  - id: dump_ids
+    type: STRING
+    defaults: ""
+    description: >
+      IDs separados por comas (ej. 2820,2824,2826). Si se deja vacio se
+      procesan los MAX_DUMPS mas recientes del origen.
+
+tasks:
+  - id: download
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Descarga los dumps y verifica el sha256 publicado por el origen.
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - python /workspace/ingest/download_dumps.py --ids "{{ inputs.dump_ids }}"
+    timeout: PT1H
+
+  - id: upload_gcs
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Sube los .tar.zst al bucket inmutable (idempotente por tamano y md5).
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - python /workspace/ingest/upload_to_gcs.py
+    timeout: PT1H
+
+  - id: parquet
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Convierte cada .tar.zst del lago a Parquet en GCS (Fase 4a).
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - python /workspace/ingest/dump_to_parquet.py --all
+    timeout: PT3H
+
+  - id: bigquery
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Carga el Parquet en staging y hace MERGE ano a ano (Fase 4b).
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - python /workspace/ingest/load_to_bigquery.py --all
+    timeout: PT3H
+
+  - id: dbt_build
+    type: io.kestra.plugin.scripts.shell.Commands
+    description: Reconstruye staging, los tres marts y ejecuta los 19 tests.
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    commands:
+      - dbt build --project-dir /workspace/dbt --profiles-dir /workspace/dbt
+    timeout: PT1H
+
+triggers:
+  - id: mensual
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "0 6 1 * *"
+    timezone: Europe/Madrid
+    description: Primer dia de cada mes a las 06:00, con los dumps mas recientes.

@@ -1,0 +1,4 @@
+# La imagen solo necesita requirements.txt.
+# El codigo NO se copia: se monta en /workspace en tiempo de ejecucion.
+*
+!requirements.txt

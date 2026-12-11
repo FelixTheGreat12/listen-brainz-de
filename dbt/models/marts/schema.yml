@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: listens_daily
+    description: >
+      Una fila por dia. Serie temporal principal del dashboard:
+      escuchas, usuarios y artistas distintos por dia.
+    columns:
+      - name: listen_date
+        description: "Dia en UTC."
+        data_tests:
+          - unique
+          - not_null
+      - name: listens
+        description: "Escuchas registradas ese dia."
+        data_tests:
+          - not_null
+      - name: users
+        description: "Usuarios distintos que escucharon ese dia."
+      - name: artists
+        description: "Artistas distintos escuchados ese dia."
+      - name: pct_of_total
+        description: "Porcentaje del total historico de escuchas."
+
+  - name: top_artists
+    description: >
+      Una fila por artista. Distribucion categorica del dashboard:
+      escuchas totales, usuarios distintos y rango temporal.
+    columns:
+      - name: artist_name
+        description: "Nombre del artista, sin valores vacios ni nulos."
+        data_tests:
+          - unique
+          - not_null
+      - name: listens
+        description: "Escuchas totales del artista."
+        data_tests:
+          - not_null
+      - name: users
+        description: "Usuarios distintos que han escuchado al artista."
+      - name: first_listen
+        description: "Primera escucha registrada del artista."
+      - name: last_listen
+        description: "Ultima escucha registrada del artista."
+
+  - name: listening_by_hour
+    description: >
+      Una fila por hora del dia en UTC. Histograma de actividad.
+    columns:
+      - name: listen_hour
+        description: "Hora del dia, 0 a 23, en UTC."
+        data_tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+                quote: false
+      - name: listens
+        description: "Escuchas en esa hora, sumando todos los dias."
+        data_tests:
+          - not_null

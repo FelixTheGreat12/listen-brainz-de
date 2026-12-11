@@ -1,0 +1,46 @@
+version: 2
+
+sources:
+  - name: listenbrainz
+    description: "Capa cruda: escuchas deduplicadas por (user_name, timestamp, recording_msid)."
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: "{{ env_var('BQ_DATASET') }}"
+    tables:
+      - name: raw_listens
+        description: >
+          Una fila por escucha unica. Particionada por DATE(timestamp) y
+          clusterizada por artist_name. La carga ingest/load_to_bigquery.py.
+        columns:
+          - name: user_name
+            description: "Usuario de ListenBrainz."
+          - name: timestamp
+            description: "Momento de la escucha en UTC. Columna de particion."
+          - name: recording_msid
+            description: "Identificador de la grabacion en ListenBrainz."
+          - name: artist_name
+            description: "Artista. Columna de clustering. Puede ser NULL."
+          - name: dump_id
+            description: "Dump que inserto la fila primero (linaje de procedencia)."
+
+models:
+  - name: stg_listens
+    description: "Vista limpia sobre raw_listens: recorta textos y anade fecha y hora."
+    columns:
+      - name: user_name
+        description: "Usuario de ListenBrainz."
+        data_tests:
+          - not_null
+      - name: timestamp
+        description: "Momento de la escucha en UTC."
+        data_tests:
+          - not_null
+      - name: recording_msid
+        description: "Identificador de la grabacion."
+        data_tests:
+          - not_null
+      - name: listen_date
+        description: "DATE(timestamp). Grano diario para la serie temporal."
+        data_tests:
+          - not_null
+      - name: listen_hour
+        description: "Hora del dia 0-23 en UTC."
