@@ -60,7 +60,7 @@ tasks:
     taskRunner:
       type: io.kestra.plugin.core.runner.Process
     commands:
-      - dbt build --project-dir /workspace/dbt --profiles-dir /workspace/dbt
+      - dbt build --no-partial-parse --project-dir /workspace/dbt --profiles-dir /workspace/dbt
     timeout: PT1H
 
 triggers:
