@@ -60,3 +60,44 @@ models:
         description: "Escuchas en esa hora, sumando todos los dias."
         data_tests:
           - not_null
+
+  - name: listens_monthly
+    description: >
+      Una fila por mes. Serie temporal del dashboard, sin los dias
+      de cobertura completa de nov y dic 2026.
+    columns:
+      - name: mes
+        description: "Primer dia del mes, en UTC."
+        data_tests:
+          - unique
+          - not_null
+      - name: listens
+        description: "Escuchas del mes."
+        data_tests:
+          - not_null
+      - name: usuarios_medios_dia
+        description: "Media de usuarios distintos por dia dentro del mes."
+
+  - name: listening_by_hour_label
+    description: >
+      Igual que listening_by_hour, con la hora como texto 00-23
+      para que el dashboard la ordene correctamente.
+    columns:
+      - name: hora
+        description: "Hora del dia en UTC, con dos digitos."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dashboard_totals
+    description: >
+      Una sola fila con los totales de las tarjetas del dashboard.
+    columns:
+      - name: escuchas_totales
+        description: "Escuchas historicas totales."
+        data_tests:
+          - not_null
+      - name: artistas_distintos
+        description: "Artistas distintos en todo el historico."
+        data_tests:
+          - not_null
