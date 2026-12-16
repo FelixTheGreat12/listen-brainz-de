@@ -18,7 +18,7 @@ services:
   kestra:
     build:
       context: .
-      dockerfile: kestra/Dockerfile
+      dockerfile: kestra/dockerfile
     image: listenbrainz-kestra:local
     container_name: kestra
     command: server standalone
