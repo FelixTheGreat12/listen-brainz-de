@@ -14,7 +14,7 @@ de DataTalksClub.
 | **Rango temporal** | 2002-12-02 → 2026-12-03 (UTC) |
 | **Calidad** | `dbt build`: 29 nodos, `PASS=29 WARN=0 ERROR=0` |
 | **Dashboard** | [Ver en Looker Studio](https://datastudio.google.com/reporting/8ddc074b-72d2-44c8-b5f9-812e9b9e77dc) |
-| **Coste** | 0 € (capa gratuita de GCP + Looker Studio) |
+| **Coste** | ~0,12 USD/mes de GCS; el resto, dentro de la capa gratuita |
 
 ---
 
@@ -255,7 +255,7 @@ dumps y `PASS=29`).
 ### 1. Clonar e instalar
 
 ```powershell
-git clone <URL_DEL_REPO> listenbrainz-de
+git clone https://github.com/FelixTheGreat12/listen-brainz-de.git listenbrainz-de
 cd listenbrainz-de
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -479,7 +479,7 @@ la actividad sube cuando coinciden la tarde europea y la mañana americana.
 
 | recurso | uso real | coste |
 |---|---|---|
-| GCS (landing + staging) | 2,18 GiB | ~0,04 USD/mes |
+| GCS (landing + staging) | 4,36 GiB (2,18 de `.tar.zst` + 2,17 de Parquet) | ~0,12 USD/mes |
 | BigQuery almacenamiento | 8,35 GB lógicos / 2,42 GB físicos | dentro de los 10 GiB gratis → 0 |
 | BigQuery consultas | ~4,4 GiB por `dbt build` | 0,44 % del 1 TiB/mes gratis |
 | Kestra + Postgres | Docker local | 0 |
