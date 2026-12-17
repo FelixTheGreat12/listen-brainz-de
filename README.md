@@ -72,7 +72,7 @@ terceros y no se pueden pedir "corregidos".
 - **Ventana de cada dump:** ~24 h, más todas las escuchas con retraso que hayan
   llegado en ese periodo.
 
-Se procesan los **3 dumps más recientes** (`MAX_DUMPS=3`):
+Los **3 dumps procesados** para este informe (descargados el 2026-12-03):
 
 | dump | día con cobertura completa | escuchas de ese día |
 |---|---|---|
@@ -82,6 +82,14 @@ Se procesan los **3 dumps más recientes** (`MAX_DUMPS=3`):
 
 Total descargado: **2,18 GiB** comprimidos → **55.265.084 filas** en Parquet →
 **55.159.973 escuchas únicas** en BigQuery.
+
+> **Rotación del índice de origen.** ListenBrainz publica una ventana móvil de
+> ~30 dumps incrementales: los antiguos desaparecen del listado. El 2026-12-16
+> el índice ya no contenía 2820 (sí 2824 y 2826). La copia exacta de los tres
+> ficheros originales está archivada en la zona de aterrizaje de GCS
+> (`raw/listenbrainz/incremental/{2820,2824,2826}/`): para reproducir **estas**
+> cifras hay que partir de esa copia. Una ejecución nueva con `MAX_DUMPS=3`
+> ingiere los dumps vigentes y produce otros totales.
 
 > El detalle de la exploración inicial está en [`docs/exploracion.md`](docs/exploracion.md)
 > y el estudio de solape entre dumps en [`docs/solape.md`](docs/solape.md)
@@ -223,6 +231,13 @@ Done. PASS=29 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=29
 Los tests se ejecutan **después** de cada modelo, no al final: si `top_artists`
 produce un artista duplicado, los modelos que dependen de él no llegan a correr.
 
+**Prueba de clon limpio (2026-12-16).** Desde un clon sin `.env`, `keys/`,
+`data/` ni `.venv`: `pip install -r requirements.txt` → OK; `terraform validate`
+→ OK; `docker compose up --build` → Kestra y Postgres arriba; `dbt debug` → OK;
+flow de Kestra con `2824,2826` → `SUCCESS` en 8m55s (descarga real, subida y
+Parquet omitidos por idempotencia, `MERGE` con **0 filas insertadas** en los 3
+dumps y `PASS=29`).
+
 ---
 
 ## 7. Cómo reproducirlo
@@ -296,8 +311,8 @@ misma región evitan pagar salida de datos.
 docker compose up -d --build
 ```
 
-- UI: <http://localhost:8080> → *Flows* → *Import* → `flows/listenbrainz.yml`
-- *Execute* con `dump_ids = 2820,2824,2826` (vacío = los `MAX_DUMPS` más recientes)
+- UI: <http://localhost:8080> → inicia sesión con `admin@kestra.io` / `Admin1234` (credenciales locales de desarrollo definidas en `docker-compose.yml`; Kestra exige basic auth desde la 0.24) → *Flows* → *Import* → `flows/listenbrainz.yml`
+- *Execute* con `dump_ids` = IDs disponibles separados por comas (p. ej. `2824,2826`; vacío = los `MAX_DUMPS` más recientes del índice). Consulta cuáles siguen publicados con `python ingest\download_dumps.py --list` (ver nota de rotación en la sección 2)
 
 El flow encadena descarga → GCS → Parquet → BigQuery → dbt y deja el log de cada
 tarea en la UI. El trigger `mensual` lo lanza el día 1 de cada mes a las 06:00
@@ -306,7 +321,8 @@ tarea en la UI. El trigger `mensual` lo lanza el día 1 de cada mes a las 06:00
 **Opción B — a mano:**
 
 ```powershell
-python ingest\download_dumps.py --ids 2820,2824,2826
+python ingest\download_dumps.py --list          # IDs aún publicados
+python ingest\download_dumps.py --ids 2824,2826 # usa IDs disponibles
 python ingest\upload_to_gcs.py
 python ingest\dump_to_parquet.py --all
 python ingest\load_to_bigquery.py --all
@@ -451,6 +467,11 @@ la actividad sube cuando coinciden la tarde europea y la mañana americana.
 7. **Marts de refresco completo.** Los 6 modelos se reconstruyen enteros en cada
    ejecución (~4,4 GiB escaneados). Con este volumen es barato y simple; a mayor
    escala tocaría modelos incrementales.
+8. **Rotación del índice de origen.** ListenBrainz solo mantiene publicados los
+   ~30 dumps incrementales más recientes; 2820 ya no está en el índice. Las
+   cifras de este README corresponden a los dumps 2820, 2824 y 2826 descargados
+   el 2026-12-03 y archivados en el lago; relanzar el pipeline hoy descarga los
+   dumps vigentes y cambia los totales.
 
 ---
 

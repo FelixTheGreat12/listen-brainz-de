@@ -43,8 +43,11 @@ services:
             password: kestra
         kestra:
           server:
+            # Kestra >= 0.24 exige basic auth siempre: "enabled" se ignora.
+            # Credenciales solo para esta instancia local de desarrollo.
             basicAuth:
-              enabled: false
+              username: admin@kestra.io
+              password: Admin1234
           repository:
             type: postgres
           queue:
